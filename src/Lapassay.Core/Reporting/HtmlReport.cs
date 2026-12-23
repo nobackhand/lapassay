@@ -193,7 +193,7 @@ footer a { color: var(--muted); }
     table.results .score-bar { display: none; }
     table.steps { min-width: 0; }
     /* The drawing shrinks with the screen, so its labels have to start larger. */
-    .chart-wrap svg text { font-size: 17px; }
+    .chart-wrap svg text { font-size: 15px; }
 }
 
 /* Opt-in dark theme — values taken from the app's instrument palette (App.axaml),
