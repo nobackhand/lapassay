@@ -19,7 +19,7 @@ public sealed class HistoryViewModel : INotifyPropertyChanged
 
     public HistoryViewModel()
     {
-        _resultsFolder = Path.GetFullPath(ResultsFolder.Default);
+        _resultsFolder = Path.GetFullPath(Core.ResultsFolder.Default);
     }
 
     public ObservableCollection<HistoryRow> Rows { get; } = new();
