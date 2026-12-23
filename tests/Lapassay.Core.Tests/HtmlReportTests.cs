@@ -147,6 +147,29 @@ public class HtmlReportTests
     }
 
     [Fact]
+    public void BarsHaveASizeSoThatTheyAreVisible()
+    {
+        var html = HtmlReport.Generate(SampleRun());
+
+        // The fill is a <span>: without display:block its width and height are ignored.
+        Assert.Contains(".score-bar .fill { display: block;", html);
+        Assert.Contains(".diff-bar { display: inline-block; width: 100px;", html);
+    }
+
+    [Theory]
+    [InlineData(true, "class=\"hero sustained\"")]
+    [InlineData(false, "class=\"hero sustained ok\"")]
+    public void OnlyAThrottledRunGetsTheRedBanner(bool throttled, string expected)
+    {
+        var html = HtmlReport.Generate(new SustainedRun(
+            "1.0", "lapassay", "0.7.0", "2026-01-01T00:00:00Z-host-sustained-deadbeef",
+            SampleRun().Environment, 300, 1,
+            new ThrottleVerdict(throttled, 0, 0, 100, 100, 100, 100), new List<SustainedSample>()));
+
+        Assert.Contains(expected, html);
+    }
+
+    [Fact]
     public void FooterLinksBackToTheProject()
     {
         var html = HtmlReport.Generate(SampleRun());
