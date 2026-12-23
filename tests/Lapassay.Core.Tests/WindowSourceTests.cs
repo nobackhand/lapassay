@@ -15,6 +15,17 @@ public class WindowSourceTests
     public void TheWindowShowsTheNotice() =>
         Assert.Contains("Text=\"{Binding Notice}\"", Source("MainWindow.axaml"));
 
+    [Fact]
+    public void TheButtonRowWrapsSoThatNoButtonIsCutOff()
+    {
+        var xaml = Source("MainWindow.axaml");
+        var end = xaml.IndexOf("Click=\"OnOpenFolderClicked\"", StringComparison.Ordinal);
+        var row = xaml.LastIndexOf("<CheckBox Content=\"CPU\"", end, StringComparison.Ordinal);
+        var panel = xaml.LastIndexOf("Panel Orientation=", row, StringComparison.Ordinal);
+
+        Assert.Equal("Wrap", xaml.Substring(panel - 4, 4));
+    }
+
     [Theory]
     [InlineData("The run could not be finished")]
     [InlineData("Could not open report")]
