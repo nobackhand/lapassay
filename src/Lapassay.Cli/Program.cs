@@ -239,6 +239,12 @@ static void PrintCompareConsole(RunComparison cmp)
     if (cmp.RunA.Scores.Gpu > 0 || cmp.RunB.Scores.Gpu > 0)
         Console.WriteLine($"  {"GPU",-30} {cmp.RunA.Scores.Gpu,10} {cmp.RunB.Scores.Gpu,10} {"",9} {Sign(cmp.GpuScoreDelta),9}");
 
+    foreach (var note in cmp.Notes)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"  Note: {note}");
+    }
+
     static string Sign(int n) => n > 0 ? $"+{n}" : n.ToString();
 }
 

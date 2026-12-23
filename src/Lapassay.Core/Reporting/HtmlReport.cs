@@ -304,6 +304,8 @@ footer a { color: var(--muted); }
         var sb = new StringBuilder();
         sb.AppendLine("<section>");
         sb.AppendLine("  <h2>Per-benchmark delta</h2>");
+        foreach (var note in cmp.Notes)
+            sb.AppendLine($"  <p style=\"font-size:14px;margin:0 0 12px\"><strong>Note:</strong> {Esc(note)}</p>");
         sb.AppendLine("  <div class=\"table-wrap\">");
         sb.AppendLine("  <table class=\"bench\">");
         sb.AppendLine("    <thead><tr>");
