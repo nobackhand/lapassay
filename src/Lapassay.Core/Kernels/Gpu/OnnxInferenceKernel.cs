@@ -27,6 +27,10 @@ public sealed class OnnxInferenceKernel : IDisposable
             throw new FileNotFoundException($"SqueezeNet model not found at {modelPath}. " +
                 "Expected copied to output dir via the csproj <None Include=...> entry.");
 
+        // The official Windows builds of ONNX Runtime report usage events to Windows by
+        // default. Lapassay promises no telemetry, so switch that off before any session exists.
+        OrtEnv.Instance().DisableTelemetryEvents();
+
         _options = new SessionOptions();
         // Append DirectML EP for GPU acceleration on any D3D12 adapter.
         _options.AppendExecutionProvider_DML(deviceId);
