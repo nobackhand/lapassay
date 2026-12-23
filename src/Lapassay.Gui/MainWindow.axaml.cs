@@ -122,7 +122,7 @@ public partial class MainWindow : Window
 
     void OnOpenFolderClicked(object? sender, RoutedEventArgs e)
     {
-        var folder = Path.GetFullPath("results");
+        var folder = Path.GetFullPath(ResultsFolder.Default);
         Directory.CreateDirectory(folder);
         try
         {
@@ -436,7 +436,7 @@ public partial class MainWindow : Window
         if (topLevel?.StorageProvider is null) return;
 
         IStorageFolder? resultsFolder = null;
-        try { resultsFolder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(Path.GetFullPath("results")); }
+        try { resultsFolder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(Path.GetFullPath(ResultsFolder.Default)); }
         catch { /* ignore */ }
 
         var jsonFilter = new FilePickerFileType("Lapassay JSON") { Patterns = new[] { "*.json" } };

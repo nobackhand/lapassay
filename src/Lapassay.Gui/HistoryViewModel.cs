@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using Lapassay.Core;
 using Lapassay.Core.History;
 
 namespace Lapassay.Gui;
@@ -18,7 +19,7 @@ public sealed class HistoryViewModel : INotifyPropertyChanged
 
     public HistoryViewModel()
     {
-        _resultsFolder = Path.GetFullPath("results");
+        _resultsFolder = Path.GetFullPath(ResultsFolder.Default);
     }
 
     public ObservableCollection<HistoryRow> Rows { get; } = new();
