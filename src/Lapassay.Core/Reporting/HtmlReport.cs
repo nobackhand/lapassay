@@ -119,6 +119,7 @@ main { max-width: 880px; margin: 32px auto; padding: 0 20px 60px; }
 
 .hero { background: var(--blue); color: white; border-radius: 12px; padding: 28px 32px; margin-bottom: 24px; }
 .hero.sustained { background: var(--red); }
+.hero.sustained.ok { background: var(--green); }
 .hero h1 { margin: 0 0 4px; font-size: 14px; font-weight: 500; opacity: .85; letter-spacing: .04em; text-transform: uppercase; }
 .hero .score { font-size: 64px; font-weight: 700; line-height: 1; margin: 4px 0 6px; }
 .hero .score-label { font-size: 12px; opacity: .85; letter-spacing: .04em; text-transform: uppercase; }
@@ -154,14 +155,14 @@ table.bench tr:last-child td { border-bottom: none; }
 
 .score-cell { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .score-bar { flex: 0 0 80px; height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; }
-.score-bar .fill { height: 100%; background: var(--blue); }
+.score-bar .fill { display: block; height: 100%; background: var(--blue); }
 .score-bar.gpu .fill { background: var(--green); }
 .score-num { min-width: 42px; text-align: right; font-weight: 600; }
 
 .delta-pos { color: var(--green); font-weight: 600; }
 .delta-neg { color: var(--red); font-weight: 600; }
 .delta-flat { color: var(--muted); }
-.diff-bar { display: inline-block; flex: 0 0 100px; height: 6px; background: var(--soft); border-radius: 3px; position: relative; overflow: hidden; vertical-align: middle; }
+.diff-bar { display: inline-block; width: 100px; height: 6px; background: var(--soft); border-radius: 3px; position: relative; overflow: hidden; vertical-align: middle; }
 .diff-bar .center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); }
 .diff-bar .fill { position: absolute; top: 0; bottom: 0; }
 .diff-bar .fill.pos { background: var(--green); left: 50%; }
@@ -186,6 +187,14 @@ footer a { color: var(--muted); }
     .env-grid { grid-template-columns: 1fr; gap: 2px 0; }
     .env-grid dt { margin-top: 8px; }
     .env-grid dt:first-of-type { margin-top: 0; }
+    /* Name, value and score fit without scrolling; the technical id, the spread and the bar go. */
+    table.results { min-width: 0; }
+    table.results th:nth-child(1), table.results td:nth-child(1),
+    table.results th:nth-child(5), table.results td:nth-child(5),
+    table.results .score-bar { display: none; }
+    table.steps { min-width: 0; }
+    /* The drawing shrinks with the screen, so its labels have to start larger. */
+    .chart-wrap svg text { font-size: 15px; }
 }
 
 /* Opt-in dark theme — values taken from the app's instrument palette (App.axaml),
@@ -202,6 +211,8 @@ footer a { color: var(--muted); }
         --border: #2A2118;
         --grid: #1C1610;
     }
+    .delta-pos { color: #3FB950; }
+    .delta-neg { color: #F87171; }
 }
 ";
 
@@ -253,7 +264,7 @@ footer a { color: var(--muted); }
         var repeatN = run.Benchmarks.FirstOrDefault(b => b.Repeats is not null)?.Repeats?.Values.Length;
         if (repeatN is > 1)
             sb.AppendLine($"  <div class=\"baseline\">Median of {repeatN} runs &middot; spread shown as [p25&ndash;p75].</div>");
-        sb.AppendLine("  <div class=\"baseline\">Baseline: mid-range 2024 laptop = 1000.</div>");
+        sb.AppendLine("  <div class=\"baseline\">Higher is faster. 1000 stands for a mid-range laptop from 2024.</div>");
         sb.AppendLine("</div>");
         return sb.ToString();
     }
@@ -345,7 +356,7 @@ footer a { color: var(--muted); }
 
         sb.AppendLine("    </tbody></table>");
         sb.AppendLine("  </div>");
-        sb.AppendLine("  <p style=\"font-size:11px;color:#59636e;margin-top:10px\">Bars saturate at &plusmn;50%. Green = B improved over A; red = regressed.</p>");
+        sb.AppendLine("  <p style=\"font-size:11px;color:var(--muted);margin-top:10px\">Bars saturate at &plusmn;50%. Green = B improved over A; red = regressed.</p>");
         sb.AppendLine("</section>");
         return sb.ToString();
     }
@@ -357,7 +368,7 @@ footer a { color: var(--muted); }
         var v = run.Verdict;
         var headline = SustainedVerdict.Headline(v);
         var sb = new StringBuilder();
-        sb.AppendLine($"<div class=\"hero sustained\">");
+        sb.AppendLine(v.Throttled ? "<div class=\"hero sustained\">" : "<div class=\"hero sustained ok\">");
         sb.AppendLine("  <h1>Sustained throttle test</h1>");
         sb.AppendLine($"  <div class=\"verdict-headline\">{Esc(headline)}</div>");
         sb.AppendLine("  <div class=\"verdict-detail\">");
@@ -435,9 +446,9 @@ footer a { color: var(--muted); }
         sb.AppendLine("<section>");
         sb.AppendLine("  <h2>Benchmarks</h2>");
         sb.AppendLine("  <div class=\"table-wrap\">");
-        sb.AppendLine("  <table class=\"bench\">");
+        sb.AppendLine("  <table class=\"bench results\">");
         sb.AppendLine("    <thead><tr>");
-        sb.AppendLine("      <th>ID</th>");
+        sb.AppendLine("      <th>Test</th>");
         sb.AppendLine("      <th>What it measures</th>");
         sb.AppendLine("      <th class=\"num\">Value</th>");
         sb.AppendLine("      <th>Metric</th>");
@@ -491,15 +502,15 @@ footer a { color: var(--muted); }
         sb.AppendLine("  </div>");
         sb.AppendLine("  <div class=\"legend\">");
         sb.AppendLine("    <span><span class=\"swatch\" style=\"background:#0969DA\"></span>Measured GFLOPS</span>");
-        sb.AppendLine("    <span style=\"color:#59636e\"><span class=\"swatch dash\"></span>Ideal linear scaling</span>");
+        sb.AppendLine("    <span style=\"color:var(--muted)\"><span class=\"swatch dash\"></span>Ideal linear scaling</span>");
         sb.AppendLine("  </div>");
         sb.AppendLine("  <div class=\"table-wrap\">");
-        sb.AppendLine("  <table class=\"bench\" style=\"margin-top:10px\">");
+        sb.AppendLine("  <table class=\"bench steps\" style=\"margin-top:10px\">");
         sb.AppendLine("    <thead><tr><th>Threads</th><th class=\"num\">GFLOPS</th><th class=\"num\">Efficiency</th></tr></thead><tbody>");
         foreach (var p in curve)
         {
             sb.AppendLine("    <tr>");
-            sb.AppendLine($"      <td class=\"num\">{p.Threads}</td>");
+            sb.AppendLine($"      <td>{p.Threads}</td>");
             sb.AppendLine($"      <td class=\"num\">{p.Gflops.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}</td>");
             sb.AppendLine($"      <td class=\"num\">{p.EfficiencyPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}%</td>");
             sb.AppendLine("    </tr>");
@@ -517,7 +528,7 @@ footer a { color: var(--muted); }
         var plotH = H - padT - padB;
 
         if (curve.Count < 2)
-            return $"<svg viewBox=\"0 0 {W} {H}\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"{W / 2}\" y=\"{H / 2}\" text-anchor=\"middle\" fill=\"#59636e\" font-size=\"12\">Not enough data points</text></svg>";
+            return $"<svg viewBox=\"0 0 {W} {H}\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"{W / 2}\" y=\"{H / 2}\" text-anchor=\"middle\" fill=\"var(--muted)\" font-size=\"12\">Not enough data points</text></svg>";
 
         var maxThreads = 0;
         var maxGflops = 0.0;
@@ -545,28 +556,28 @@ footer a { color: var(--muted); }
             sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{y.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" x2=\"{padL + plotW}\" y2=\"{y.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" stroke=\"var(--grid)\" stroke-width=\"1\"/>");
         }
         // Axes
-        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT}\" x2=\"{padL}\" y2=\"{padT + plotH}\" stroke=\"#d0d7de\"/>");
-        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT + plotH}\" x2=\"{padL + plotW}\" y2=\"{padT + plotH}\" stroke=\"#d0d7de\"/>");
+        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT}\" x2=\"{padL}\" y2=\"{padT + plotH}\" stroke=\"var(--border)\"/>");
+        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT + plotH}\" x2=\"{padL + plotW}\" y2=\"{padT + plotH}\" stroke=\"var(--border)\"/>");
 
         // Y labels
         for (var i = 0; i <= 4; i++)
         {
             var y = padT + plotH * i / 4.0;
             var v = yMax * (4 - i) / 4.0;
-            sb.AppendLine($"  <text x=\"{padL - 6}\" y=\"{(y + 4).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"end\" font-size=\"10\" fill=\"#59636e\">{v.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)}</text>");
+            sb.AppendLine($"  <text x=\"{padL - 6}\" y=\"{(y + 4).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" text-anchor=\"end\" font-size=\"10\" fill=\"var(--muted)\">{v.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)}</text>");
         }
         // X labels (thread counts)
         foreach (var p in curve)
         {
             var x = X(p.Threads);
-            sb.AppendLine($"  <text x=\"{x.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{padT + plotH + 16}\" text-anchor=\"middle\" font-size=\"10\" fill=\"#59636e\">{p.Threads}t</text>");
+            sb.AppendLine($"  <text x=\"{x.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{padT + plotH + 16}\" text-anchor=\"middle\" font-size=\"10\" fill=\"var(--muted)\">{p.Threads}t</text>");
         }
-        sb.AppendLine($"  <text x=\"{padL + plotW / 2}\" y=\"{H - 4}\" text-anchor=\"middle\" font-size=\"10\" fill=\"#59636e\">threads</text>");
-        sb.AppendLine($"  <text x=\"8\" y=\"{padT + plotH / 2}\" text-anchor=\"middle\" font-size=\"10\" fill=\"#59636e\" transform=\"rotate(-90 8 {padT + plotH / 2})\">GFLOPS</text>");
+        sb.AppendLine($"  <text x=\"{padL + plotW / 2}\" y=\"{H - 4}\" text-anchor=\"middle\" font-size=\"10\" fill=\"var(--muted)\">threads</text>");
+        sb.AppendLine($"  <text x=\"8\" y=\"{padT + plotH / 2}\" text-anchor=\"middle\" font-size=\"10\" fill=\"var(--muted)\" transform=\"rotate(-90 8 {padT + plotH / 2})\">GFLOPS</text>");
 
         // Ideal line (dashed gray)
         var idealPath = $"M{X(1).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} {Y(single).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} L{X(maxThreads).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)} {Y(idealMax).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)}";
-        sb.AppendLine($"  <path d=\"{idealPath}\" stroke=\"#59636e\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\" fill=\"none\"/>");
+        sb.AppendLine($"  <path d=\"{idealPath}\" stroke=\"var(--muted)\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\" fill=\"none\"/>");
 
         // Measured line
         var measuredPath = new StringBuilder();
@@ -632,7 +643,7 @@ footer a { color: var(--muted); }
         var plotH = H - padT - padB;
 
         if (samples.Count < 2)
-            return $"<svg viewBox=\"0 0 {W} {H}\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"{W / 2}\" y=\"{H / 2}\" text-anchor=\"middle\" fill=\"#59636e\" font-size=\"12\">No data</text></svg>";
+            return $"<svg viewBox=\"0 0 {W} {H}\" xmlns=\"http://www.w3.org/2000/svg\"><text x=\"{W / 2}\" y=\"{H / 2}\" text-anchor=\"middle\" fill=\"var(--muted)\" font-size=\"12\">No data</text></svg>";
 
         var maxT = Math.Max(durationSec, samples[^1].ElapsedSec);
         var maxGflops = 1.0;
@@ -666,9 +677,9 @@ footer a { color: var(--muted); }
             sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{y.ToString("F1", CultureInfo.InvariantCulture)}\" x2=\"{padL + plotW}\" y2=\"{y.ToString("F1", CultureInfo.InvariantCulture)}\" stroke=\"var(--grid)\" stroke-width=\"1\"/>");
         }
         // Axes
-        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT}\" x2=\"{padL}\" y2=\"{padT + plotH}\" stroke=\"#d0d7de\" stroke-width=\"1\"/>");
-        sb.AppendLine($"  <line x1=\"{padL + plotW}\" y1=\"{padT}\" x2=\"{padL + plotW}\" y2=\"{padT + plotH}\" stroke=\"#d0d7de\" stroke-width=\"1\"/>");
-        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT + plotH}\" x2=\"{padL + plotW}\" y2=\"{padT + plotH}\" stroke=\"#d0d7de\" stroke-width=\"1\"/>");
+        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT}\" x2=\"{padL}\" y2=\"{padT + plotH}\" stroke=\"var(--border)\" stroke-width=\"1\"/>");
+        sb.AppendLine($"  <line x1=\"{padL + plotW}\" y1=\"{padT}\" x2=\"{padL + plotW}\" y2=\"{padT + plotH}\" stroke=\"var(--border)\" stroke-width=\"1\"/>");
+        sb.AppendLine($"  <line x1=\"{padL}\" y1=\"{padT + plotH}\" x2=\"{padL + plotW}\" y2=\"{padT + plotH}\" stroke=\"var(--border)\" stroke-width=\"1\"/>");
 
         // Y labels (left = GFLOPS, right = °C)
         for (var i = 0; i <= 4; i++)
@@ -676,15 +687,15 @@ footer a { color: var(--muted); }
             var y = padT + plotH * i / 4.0;
             var gflops = maxGflops * (4 - i) / 4.0;
             var temp = maxTemp * (4 - i) / 4.0;
-            sb.AppendLine($"  <text x=\"{padL - 6}\" y=\"{(y + 4).ToString("F1", CultureInfo.InvariantCulture)}\" text-anchor=\"end\" font-size=\"10\" fill=\"#59636e\">{gflops.ToString("F0", CultureInfo.InvariantCulture)}</text>");
-            sb.AppendLine($"  <text x=\"{padL + plotW + 6}\" y=\"{(y + 4).ToString("F1", CultureInfo.InvariantCulture)}\" text-anchor=\"start\" font-size=\"10\" fill=\"#59636e\">{temp.ToString("F0", CultureInfo.InvariantCulture)}°</text>");
+            sb.AppendLine($"  <text x=\"{padL - 6}\" y=\"{(y + 4).ToString("F1", CultureInfo.InvariantCulture)}\" text-anchor=\"end\" font-size=\"10\" fill=\"var(--muted)\">{gflops.ToString("F0", CultureInfo.InvariantCulture)}</text>");
+            sb.AppendLine($"  <text x=\"{padL + plotW + 6}\" y=\"{(y + 4).ToString("F1", CultureInfo.InvariantCulture)}\" text-anchor=\"start\" font-size=\"10\" fill=\"var(--muted)\">{temp.ToString("F0", CultureInfo.InvariantCulture)}°</text>");
         }
         // X labels (time in seconds)
         for (var i = 0; i <= 4; i++)
         {
             var x = padL + plotW * i / 4.0;
             var sec = maxT * i / 4.0;
-            sb.AppendLine($"  <text x=\"{x.ToString("F1", CultureInfo.InvariantCulture)}\" y=\"{padT + plotH + 16}\" text-anchor=\"middle\" font-size=\"10\" fill=\"#59636e\">{sec.ToString("F0", CultureInfo.InvariantCulture)}s</text>");
+            sb.AppendLine($"  <text x=\"{x.ToString("F1", CultureInfo.InvariantCulture)}\" y=\"{padT + plotH + 16}\" text-anchor=\"middle\" font-size=\"10\" fill=\"var(--muted)\">{sec.ToString("F0", CultureInfo.InvariantCulture)}s</text>");
         }
 
         // Lines
