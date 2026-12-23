@@ -42,7 +42,7 @@ public static class JsonReport
     {
         var dir = outDir ?? "results";
         var host = Environment.MachineName.ToLowerInvariant();
-        var ts = DateTimeOffset.UtcNow.ToString("yyyyMMddTHHmmssZ");
+        var ts = RunNaming.FileStamp(DateTimeOffset.UtcNow);
         var name = string.IsNullOrEmpty(suffix) ? $"{ts}-{host}.json" : $"{ts}-{host}-{suffix}.json";
         return Path.Combine(dir, name);
     }

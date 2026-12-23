@@ -111,7 +111,7 @@ public static class SustainedRunner
         else
             log($"✓ No significant throttling (CPU drop {verdict.CpuDropPct:F1}%, GPU drop {verdict.GpuDropPct:F1}%)");
 
-        var runId = $"{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ssZ}-{Environment.MachineName.ToLowerInvariant()}-sustained-{Guid.NewGuid().ToString()[..8]}";
+        var runId = RunNaming.RunId(DateTimeOffset.UtcNow, Environment.MachineName, "sustained");
         return new SustainedRun(
             SchemaVersion: LapassayVersion.SustainedSchema,
             Tool: "lapassay",

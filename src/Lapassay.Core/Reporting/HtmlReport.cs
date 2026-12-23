@@ -358,9 +358,10 @@ footer a { color: var(--muted); }
         sb.AppendLine("  <h1>Sustained throttle test</h1>");
         sb.AppendLine($"  <div class=\"verdict-headline\">{Esc(headline)}</div>");
         sb.AppendLine("  <div class=\"verdict-detail\">");
-        sb.AppendLine($"    Duration {run.DurationSec:F0} s &middot; {run.IterationCount} iterations<br>");
-        sb.AppendLine($"    CPU: first {v.FirstWindowCpuGflops:F1} → last {v.LastWindowCpuGflops:F1} GFLOPS &nbsp;({v.CpuDropPct:+0.0;-0.0}% drop)<br>");
-        sb.AppendLine($"    GPU: first {v.FirstWindowGpuGflops:F1} → last {v.LastWindowGpuGflops:F1} GFLOPS &nbsp;({v.GpuDropPct:+0.0;-0.0}% drop)");
+        var inv = CultureInfo.InvariantCulture;
+        sb.AppendLine(inv, $"    Duration {run.DurationSec:F0} s &middot; {run.IterationCount} iterations<br>");
+        sb.AppendLine(inv, $"    CPU: first {v.FirstWindowCpuGflops:F1} → last {v.LastWindowCpuGflops:F1} GFLOPS &nbsp;({v.CpuDropPct:+0.0;-0.0}% drop)<br>");
+        sb.AppendLine(inv, $"    GPU: first {v.FirstWindowGpuGflops:F1} → last {v.LastWindowGpuGflops:F1} GFLOPS &nbsp;({v.GpuDropPct:+0.0;-0.0}% drop)");
         sb.AppendLine("  </div>");
         sb.AppendLine("</div>");
         return sb.ToString();

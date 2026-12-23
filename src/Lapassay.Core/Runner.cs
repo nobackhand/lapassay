@@ -137,7 +137,7 @@ public static class Runner
         if (scores.Gpu > 0) log($"  GPU: {scores.Gpu}");
         log("  (baseline: mid-range 2024 laptop ≈ 1000)");
 
-        var runId = $"{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ssZ}-{Environment.MachineName.ToLowerInvariant()}-{Guid.NewGuid().ToString()[..8]}";
+        var runId = RunNaming.RunId(DateTimeOffset.UtcNow, Environment.MachineName);
         return new BenchmarkRun(
             SchemaVersion: LapassayVersion.SingleRunSchema,
             Tool: "lapassay",
