@@ -28,7 +28,7 @@ When the run is done, **VIEW REPORT** opens the full result in your browser.
 - **CPU and GPU.** The same scale for the processor and for the graphics chip. If you do not play games or edit video, the CPU score matters more to you.
 - **Confidence** (from version 0.7.0). How repeatable the result is, not how good the laptop is. A first run normally says LOW.
 
-**Is my laptop as fast as it should be?** Lapassay has no list of other laptops to check against. The best comparison is a run on the same model, or an earlier run on yours: the *HISTORY* tab lists them. Compare runs made with the same version of Lapassay.
+**Is my laptop as fast as it should be?** Lapassay has no list of other laptops to check against. The best comparison is a run on the same model, or an earlier run on yours: the *HISTORY* tab lists your runs. Compare runs made with the same version of Lapassay.
 
 **Does it get slow when hot?** Open the *SUSTAINED* tab, leave it at 10 minutes and press **START**. Lapassay compares the first 30 seconds with the last minute and reports *Throttle detected* if either chip lost more than 5 %. That alone is not a fault: laptops run extra fast for a short time and then settle. What counts is how large the drop is. Set Windows not to sleep during the test.
 

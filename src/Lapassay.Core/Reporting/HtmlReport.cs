@@ -192,8 +192,8 @@ footer a { color: var(--muted); }
     table.results th:nth-child(5), table.results td:nth-child(5),
     table.results .score-bar { display: none; }
     table.steps { min-width: 0; }
-    .chart-wrap { overflow-x: auto; }
-    .chart-wrap svg { min-width: 560px; }
+    /* The drawing shrinks with the screen, so its labels have to start larger. */
+    .chart-wrap svg text { font-size: 17px; }
 }
 
 /* Opt-in dark theme — values taken from the app's instrument palette (App.axaml),
