@@ -2,16 +2,67 @@
 
 [![CI](https://github.com/nobackhand/lapassay/actions/workflows/ci.yml/badge.svg)](https://github.com/nobackhand/lapassay/actions/workflows/ci.yml)
 
-Windows laptop CPU+GPU benchmark. Produces reproducible scores with environment capture, power/thermal telemetry, and JSON output. Fully offline — no telemetry, no auto-update, no network calls.
+**How fast is your Windows laptop, and does it slow down when it gets hot?**
 
-## Download
+Lapassay measures the processor, the memory and the graphics chip and gives you one score. A second test keeps the laptop busy for several minutes and tells you how much speed it loses. A third compares running on battery with running on the charger.
 
-Grab the latest Windows build from [Releases](https://github.com/nobackhand/lapassay/releases/latest). x64 Windows 10/11 only. Both binaries are self-contained — no installer, no .NET runtime needed (it's bundled inside the .exe).
+Everything stays on your computer. There is no account and no upload, and the code makes no network calls.
 
-- **`lapassay-gui.exe`** — double-click to launch the GUI.
-- **`lapassay.exe`** — command-line interface. Run `lapassay.exe --help` for usage.
+## Get started
 
-## Build from source
+You need Windows 10 or 11 on an Intel or AMD processor (x64). There is nothing to install.
+
+1. Open [Releases](https://github.com/nobackhand/lapassay/releases/latest) and download the file with `gui` in its name. If it is a zip, right-click it and choose *Extract All* first. Keep the extracted files together: the AI test needs the `models` folder.
+2. Put it in a folder of its own. Results are saved in a `results` folder there.
+3. Double-click `lapassay-gui.exe`.
+4. Windows may say **"Windows protected your PC"**. It does this for programs that are not signed, and Lapassay is not signed yet. If you downloaded the file from this page, choose *More info*, then *Run anyway*.
+5. Plug in the charger, close other programs, and press **RUN**. The fans may get loud. That is normal.
+
+The orange *PREFLIGHT* box at the top lists optional settings. You can ignore it for a first run.
+
+When the run is done, **VIEW REPORT** opens the full result in your browser.
+
+## What the numbers mean
+
+- **Overall score.** Higher is faster. 1000 stands for a mid-range laptop from 2024, 2000 for twice that. The 1000 mark is this project's own estimate, not an average of measured laptops, so read it as a rough guide.
+- **CPU and GPU.** The same scale for the processor and for the graphics chip. If you do not play games or edit video, the CPU score matters more to you.
+- **Confidence** (from version 0.7.0). How repeatable the result is, not how good the laptop is. A first run normally says LOW.
+
+**Is my laptop as fast as it should be?** Lapassay has no list of other laptops to check against. The best comparison is a run on the same model, or an earlier run on yours: the *HISTORY* tab lists them. Compare runs made with the same version of Lapassay.
+
+**Does it get slow when hot?** Open the *SUSTAINED* tab, leave it at 10 minutes and press **START**. Lapassay compares the first 30 seconds with the last minute and reports *Throttle detected* if either chip lost more than 5 %. That alone is not a fault: laptops run extra fast for a short time and then settle. What counts is how large the drop is. Set Windows not to sleep during the test.
+
+**Does it get slow on battery?** The *BATTERY ⇄ AC* tab runs everything twice and tells you when to unplug.
+
+## Sharing a result
+
+The normal report and the names of the result files contain your computer's name. **EXPORT (REDACTED)** makes a report without the computer name and the exact processor and graphics models. Check the file name too before you send it.
+
+## Remove it again
+
+Lapassay has no installer and does not add itself to Windows.
+
+1. Delete the program and the `results` folder next to it. If you ran it as administrator, also look for `C:\Windows\System32\results`.
+2. Windows keeps a few unpacked files in `%TEMP%\.net`, in folders whose names start with `lapassay`. You can delete those as well.
+3. If you turned on Developer Mode or installed the PawnIO driver for Lapassay, turn that off or uninstall it in *Settings*.
+
+## More exact results (optional)
+
+The program works without any of this.
+
+- **Developer Mode** (*Settings → System → For developers*) lets Lapassay hold the graphics chip at a fixed speed. Without it, graphics scores can vary by about 10–30 % from run to run. The fixed speed can be lower than the usual one, so do not compare scores made with and without it. Developer Mode also loosens some Windows restrictions; turn it off when you are done.
+- **Run as administrator** only affects the readings for power and temperature, not the score.
+- **Repeat the run** (from version 0.7.0). `lapassay.exe run --repeat 3` reports the middle value and the spread.
+
+### Administrator rights and the driver
+
+Processor power, and on many laptops its temperature, can only be read through a kernel driver. The sensor library Lapassay uses ([LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6) works with a driver called [PawnIO](https://github.com/namazso/PawnIO). Lapassay does not contain or install it. If it is missing, those readings stay empty and the scores are the same.
+
+A kernel driver runs with the highest rights Windows has, so install one only if you want these readings. Earlier versions of this page said that Lapassay installs a driver called WinRing0. That was wrong.
+
+## Command line and building from source
+
+`lapassay.exe` does the same without a window; `lapassay.exe --help` lists all commands. To build both yourself you need the .NET 8 SDK:
 
 ```
 dotnet build -c Release
@@ -29,23 +80,12 @@ GUI:
 ```
 
 Options for `run`:
-- `--cpu` / `--gpu` (or neither = both), `--out <path>`, `--cpu-n N`, `--gpu-n N`
+- `--cpu` / `--gpu` (or neither = both), `--out <path>`, `--repeat N`, `--cpu-n N`, `--gpu-n N` (other sizes than the default get no score)
 
 Options for `sustained`:
 - `--duration SEC` (default 600), `--out <path>`. Ctrl-C to stop early.
 
-## For reproducible scores
-
-Two system-level settings matter:
-
-1. **Run as administrator** — required for LibreHardwareMonitor to read RAPL MSRs (CPU package power).
-2. **Enable Windows Developer Mode** — required for `ID3D12Device::SetStablePowerState()` to lock GPU clocks. Without this, GPU scores have ~10–30 % run-to-run variance from DVFS. Turn it on in *Settings → System → For developers → Developer Mode*.
-
-Without these, the tool still runs; it just warns and produces noisier numbers.
-
-> **Heads-up — antivirus & the WinRing0 driver.** `LibreHardwareMonitorLib` (used for power/thermal telemetry) installs a kernel driver called `WinRing0` on first use, which lets it read CPU MSRs. Some AV products flag this driver because the same MSR-read primitive is also abused by certain miners. It's legitimate and signed by the LibreHardwareMonitor project — if your AV quarantines it, the telemetry rows just go blank but the benchmark itself still runs.
-
-## What's measured
+## What is measured
 
 | Benchmark | Description | Metric |
 |---|---|---|
@@ -55,14 +95,16 @@ Without these, the tool still runs; it just warns and produces noisier numbers.
 | `cpu.zstd.level3` | Zstd level-3 compression over a 4 MB semi-compressible buffer | MB/s |
 | `cpu.fft.c2c.4096` | 1D complex Cooley-Tukey radix-2 FFT, n=4096, in-place | MFLOPS |
 | `cpu.mandelbrot.2048` | 2048×2048, max 256 iter, `Vector<double>` SIMD, parallelized | Mpix/s |
-| `cpu.stream.triad` | McCalpin STREAM Triad, arrays 32 MB each (beyond L3) | GB/s |
-| `cpu.latency.pointerchase` | Single-threaded 64-byte-stride shuffled linked-list chase over 32 MB | ns/access |
+| `cpu.stream.triad` | McCalpin STREAM Triad, arrays 32 MB each | GB/s |
+| `cpu.latency.pointerchase` | Single-threaded 64-byte-stride shuffled linked-list chase over 32 MB (on chips with a larger cache this measures the cache, not the memory) | ns/access |
 | `cpu.scaling.efficiency` | Sweeps SGEMM at 1, 2, 4, ..., physical_cores threads. Reports the GFLOPS curve and a single "efficiency at full cores" % | % |
 | `gpu.matmul.fp32.2048` | 2048³ D3D12 compute-shader matmul with timestamp-query timing | GFLOPS |
 | `gpu.matmul.fp16alu.2048` | Same matmul with `min16float` — FP16 **ALU** throughput (not tensor cores); on many GPUs this is ≈ or below FP32 | GFLOPS |
 | `gpu.ai.squeezenet` | SqueezeNet 1.0 inference via ONNX Runtime + DirectML (runs on any Windows GPU/NPU) | inf/s |
 
-Each run records telemetry (CPU/GPU watts + temps + CPU clock) every 100 ms, summarized into the JSON result.
+MB/s means 1,048,576 bytes per second here; GB/s means 1,000,000,000.
+
+Each run also records power, temperature and processor clock every 100 ms, as far as the laptop reports them, and saves a summary in the JSON result.
 
 ## Tech stack
 
@@ -70,23 +112,6 @@ Each run records telemetry (CPU/GPU watts + temps + CPU clock) every 100 ms, sum
 - D3D12 via [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows)
 - CPU/GPU/power telemetry via [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
 - Environment capture via WMI (`Win32_Processor`, `Win32_VideoController`, `Win32_PhysicalMemory`)
-
-## Roadmap
-
-- ~~**M1** — Walking skeleton (1 CPU kernel + 1 GPU kernel, JSON pipeline, CLI)~~ ✅
-- ~~**M2** — Full CPU suite (AES-NI, SHA-256, Zstd, FFT, Mandelbrot, STREAM Triad, pointer-chase)~~ ✅
-- ~~**M3** — GPU suite + AI (FP16 matmul, ONNX + DirectML SqueezeNet inference)~~ ✅
-- ~~**M4** — Scoring: baseline-normalized per-benchmark scores + geomean CPU/GPU subscores + overall~~ ✅
-- ~~**M5** — Sustained/throttle test (configurable-duration loop, first-window vs last-window verdict, live chart in GUI)~~ ✅
-- ~~**M6** — Avalonia GUI frontend (pulled forward)~~ ✅
-- ~~**M4 polish** — Self-contained HTML report (auto-generated alongside JSON; CLI `report` subcommand with `--anonymize`)~~ ✅
-- ~~**Compare** — `lapassay compare a.json b.json` diffs two runs side-by-side, console + HTML diff with per-benchmark Δ% and direction-aware score deltas~~ ✅
-- ~~**Per-category subscores** — every run now reports `cpu.integer`, `cpu.float`, `cpu.memory`, `gpu.compute`, `gpu.ai` subscores in the CLI summary, HTML hero (chips), and GUI score card~~ ✅
-- ~~**GUI compare picker** — "Compare runs…" button in the Single-run controls; pick any two JSON files, opens HTML diff in browser~~ ✅
-- ~~**History dashboard** — new GUI tab scanning `results/`. Trend chart of overall/CPU/GPU score over runs, sortable list with `Δ vs prev` per row, multi-select two rows + "Compare selected" → HTML diff~~ ✅
-- ~~**Per-core scaling** — sweeps SGEMM at 1, 2, 4, ..., N threads, reports GFLOPS curve + ideal-linear reference + scaling efficiency %. New `cpu.parallel` category in scoring. HTML report shows inline SVG scaling chart + per-step table~~ ✅
-- ~~**Live single-run telemetry chart** — Single-run tab now has a live timeline of CPU/GPU watts and temps that streams as kernels run~~ ✅
-- ~~**Battery vs AC auto-compare** — new GUI tab that detects current power state, runs full suite, walks the user through unplugging/plugging in, runs the second suite, generates a side-by-side HTML diff. Polls `Win32_Battery.BatteryStatus` once per 1.5s to detect the swap automatically.~~ ✅
 
 ## License
 
