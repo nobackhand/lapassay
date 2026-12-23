@@ -21,6 +21,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     int _gpuN = 2048;
     bool _isRunning;
     string _logContent = "Ready. Click Run to start.\n";
+    string _notice = "";
     string _lastOutputPath = "";
     string _lastHtmlPath = "";
     bool _hasReport;
@@ -60,6 +61,10 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     public string RunButtonLabel => IsRunning ? "RUNNING…" : "RUN";
     public string VersionText => $"CPU + GPU INSTRUMENTATION · v{LapassayVersion.Value}";
     public string LogContent { get => _logContent; set => Set(ref _logContent, value); }
+    /// <summary>One line at the top of the window for anything the user has to know: a run that
+    /// failed, a report that could not be opened. Empty = hidden.</summary>
+    public string Notice { get => _notice; set { if (Set(ref _notice, value)) OnPropertyChanged(nameof(HasNotice)); } }
+    public bool HasNotice => _notice.Length > 0;
     public string LastOutputPath { get => _lastOutputPath; set => Set(ref _lastOutputPath, value); }
     public string LastHtmlPath { get => _lastHtmlPath; set => Set(ref _lastHtmlPath, value); }
     public bool HasReport { get => _hasReport; set => Set(ref _hasReport, value); }
@@ -183,6 +188,13 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         PreflightMessages.Clear();
         foreach (var m in pf.Messages) PreflightMessages.Add(m);
         HasPreflightWarnings = PreflightMessages.Count > 0;
+    }
+
+    /// <summary>Shows <paramref name="text"/> in the window and keeps it in the log.</summary>
+    public void ShowNotice(string text)
+    {
+        Notice = text;
+        AppendLog(text);
     }
 
     public void AppendLog(string line)

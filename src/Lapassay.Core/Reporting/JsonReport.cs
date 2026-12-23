@@ -40,9 +40,9 @@ public static class JsonReport
 
     public static string DefaultPath(string? outDir = null, string suffix = "")
     {
-        var dir = outDir ?? "results";
+        var dir = outDir ?? ResultsFolder.Default;
         var host = Environment.MachineName.ToLowerInvariant();
-        var ts = DateTimeOffset.UtcNow.ToString("yyyyMMddTHHmmssZ");
+        var ts = RunNaming.FileStamp(DateTimeOffset.UtcNow);
         var name = string.IsNullOrEmpty(suffix) ? $"{ts}-{host}.json" : $"{ts}-{host}-{suffix}.json";
         return Path.Combine(dir, name);
     }

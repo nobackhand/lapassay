@@ -42,4 +42,25 @@ public class CompareTests
         Assert.Equal(900.0, d.ValueA);
         Assert.Equal(1100.0, d.ValueB);
     }
+
+    [Fact]
+    public void RunsFromDifferentVersionsCarryANote()
+    {
+        var a = RunWith("gpu.matmul.fp16.2048", 900.0);
+        var b = RunWith("gpu.matmul.fp16alu.2048", 900.0) with { ToolVersion = "0.7.0" };
+
+        var html = HtmlReport.Generate(Compare.Diff(a, b, "old", "new"));
+
+        Assert.Contains("different versions of Lapassay (0.6.0 and 0.7.0)", html);
+        Assert.DoesNotContain("different versions", HtmlReport.Generate(Compare.Diff(a, a, "x", "y")));
+    }
+
+    [Fact]
+    public void ARunWithoutGraphicsTestsIsNotSilentlyComparedWithAFullOne()
+    {
+        var full = RunWith("gpu.matmul.fp32.2048", 900.0) with { Scores = new Scores(500, 1000, 707, new List<CategoryScore>()) };
+        var cpuOnly = full with { Scores = new Scores(500, 0, 500, new List<CategoryScore>()) };
+
+        Assert.Contains("the overall scores cannot be compared", HtmlReport.Generate(Compare.Diff(full, cpuOnly, "x", "y")));
+    }
 }

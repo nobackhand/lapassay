@@ -3,6 +3,7 @@ using System.Text;
 using System.Web;
 using Lapassay.Core;
 using Lapassay.Core.Models;
+using Lapassay.Core.Sustained;
 
 namespace Lapassay.Core.Reporting;
 
@@ -303,6 +304,8 @@ footer a { color: var(--muted); }
         var sb = new StringBuilder();
         sb.AppendLine("<section>");
         sb.AppendLine("  <h2>Per-benchmark delta</h2>");
+        foreach (var note in cmp.Notes)
+            sb.AppendLine($"  <p style=\"font-size:14px;margin:0 0 12px\"><strong>Note:</strong> {Esc(note)}</p>");
         sb.AppendLine("  <div class=\"table-wrap\">");
         sb.AppendLine("  <table class=\"bench\">");
         sb.AppendLine("    <thead><tr>");
@@ -352,15 +355,23 @@ footer a { color: var(--muted); }
     static string HeroSustained(SustainedRun run)
     {
         var v = run.Verdict;
-        var headline = v.Throttled ? "Throttle detected" : "No significant throttling";
+        var headline = SustainedVerdict.Headline(v);
         var sb = new StringBuilder();
         sb.AppendLine($"<div class=\"hero sustained\">");
         sb.AppendLine("  <h1>Sustained throttle test</h1>");
         sb.AppendLine($"  <div class=\"verdict-headline\">{Esc(headline)}</div>");
         sb.AppendLine("  <div class=\"verdict-detail\">");
-        sb.AppendLine($"    Duration {run.DurationSec:F0} s &middot; {run.IterationCount} iterations<br>");
-        sb.AppendLine($"    CPU: first {v.FirstWindowCpuGflops:F1} → last {v.LastWindowCpuGflops:F1} GFLOPS &nbsp;({v.CpuDropPct:+0.0;-0.0}% drop)<br>");
-        sb.AppendLine($"    GPU: first {v.FirstWindowGpuGflops:F1} → last {v.LastWindowGpuGflops:F1} GFLOPS &nbsp;({v.GpuDropPct:+0.0;-0.0}% drop)");
+        var inv = CultureInfo.InvariantCulture;
+        sb.AppendLine(inv, $"    Duration {run.DurationSec:F0} s &middot; {run.IterationCount} iterations<br>");
+        if (!SustainedVerdict.HasEnoughData(v))
+        {
+            sb.AppendLine($"    {Esc(SustainedVerdict.TooShortDetail)}");
+            sb.AppendLine("  </div>");
+            sb.AppendLine("</div>");
+            return sb.ToString();
+        }
+        sb.AppendLine(inv, $"    CPU: first {v.FirstWindowCpuGflops:F1} → last {v.LastWindowCpuGflops:F1} GFLOPS &nbsp;({v.CpuDropPct:+0.0;-0.0}% drop)<br>");
+        sb.AppendLine(inv, $"    GPU: first {v.FirstWindowGpuGflops:F1} → last {v.LastWindowGpuGflops:F1} GFLOPS &nbsp;({v.GpuDropPct:+0.0;-0.0}% drop)");
         sb.AppendLine("  </div>");
         sb.AppendLine("</div>");
         return sb.ToString();
@@ -376,7 +387,8 @@ footer a { color: var(--muted); }
                 $"{env.Cpu.PhysicalCores}c / {env.Cpu.LogicalCores}t laptop CPU",
                 env.Gpu.Select(g => GenericGpu(g.Model)).ToArray(),
                 $"{env.Ram.TotalGb} GB",
-                $"Windows ({env.Os.PowerPlan} plan, {(env.Os.OnBattery ? "battery" : "AC")})",
+                // No power plan here: its name can be typed by the user.
+                $"Windows ({(env.Os.OnBattery ? "battery" : "AC")})",
                 "(redacted)"),
             false => (
                 env.Cpu.Model,

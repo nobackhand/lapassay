@@ -111,9 +111,11 @@ public static class Runner
 
             if (options.Gpu)
             {
-                Begin($"gpu.matmul.fp32.{options.GpuN}"); results.Add(RunGpuFp32Matmul(options.GpuN, log));
-                Begin($"gpu.matmul.fp16alu.{options.GpuN}"); results.Add(RunGpuFp16Matmul(options.GpuN, log));
-                Begin("gpu.ai.squeezenet");               results.Add(RunOnnxSqueezenet(log));
+                BenchmarkResult Timed(string id, Func<BenchmarkResult> run) { Begin(id); return run(); }
+                results.AddRange(KernelGroup.Run("graphics", mayBeSkipped: options.Cpu, log,
+                    () => Timed($"gpu.matmul.fp32.{options.GpuN}", () => RunGpuFp32Matmul(options.GpuN, log)),
+                    () => Timed($"gpu.matmul.fp16alu.{options.GpuN}", () => RunGpuFp16Matmul(options.GpuN, log)),
+                    () => Timed("gpu.ai.squeezenet", () => RunOnnxSqueezenet(log))));
             }
         }
         finally
@@ -137,7 +139,7 @@ public static class Runner
         if (scores.Gpu > 0) log($"  GPU: {scores.Gpu}");
         log("  (baseline: mid-range 2024 laptop ≈ 1000)");
 
-        var runId = $"{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ssZ}-{Environment.MachineName.ToLowerInvariant()}-{Guid.NewGuid().ToString()[..8]}";
+        var runId = RunNaming.RunId(DateTimeOffset.UtcNow, Environment.MachineName);
         return new BenchmarkRun(
             SchemaVersion: LapassayVersion.SingleRunSchema,
             Tool: "lapassay",

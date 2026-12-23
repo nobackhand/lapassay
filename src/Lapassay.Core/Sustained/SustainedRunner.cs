@@ -106,12 +106,14 @@ public static class SustainedRunner
         log($"Done. {iter} iterations in {sw.Elapsed.TotalSeconds:F1}s.");
 
         var verdict = ComputeVerdict(samples, totalDurationSec: sw.Elapsed.TotalSeconds);
-        if (verdict.Throttled)
+        if (!SustainedVerdict.HasEnoughData(verdict))
+            log($"{SustainedVerdict.Headline(verdict)}. {SustainedVerdict.TooShortDetail}");
+        else if (verdict.Throttled)
             log($"⚠ THROTTLE DETECTED: CPU dropped {verdict.CpuDropPct:F1}%, GPU dropped {verdict.GpuDropPct:F1}%");
         else
             log($"✓ No significant throttling (CPU drop {verdict.CpuDropPct:F1}%, GPU drop {verdict.GpuDropPct:F1}%)");
 
-        var runId = $"{DateTimeOffset.UtcNow:yyyy-MM-ddTHH:mm:ssZ}-{Environment.MachineName.ToLowerInvariant()}-sustained-{Guid.NewGuid().ToString()[..8]}";
+        var runId = RunNaming.RunId(DateTimeOffset.UtcNow, Environment.MachineName, "sustained");
         return new SustainedRun(
             SchemaVersion: LapassayVersion.SustainedSchema,
             Tool: "lapassay",

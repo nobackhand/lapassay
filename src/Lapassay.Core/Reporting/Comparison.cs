@@ -36,7 +36,23 @@ public record RunComparison(
     IReadOnlyList<BenchmarkDelta> PerBenchmark,
     int OverallScoreDelta,
     int CpuScoreDelta,
-    int GpuScoreDelta);
+    int GpuScoreDelta)
+{
+    /// <summary>Reasons why the scores (not the measured values) of these two runs do not match up.</summary>
+    public IReadOnlyList<string> Notes
+    {
+        get
+        {
+            var notes = new List<string>();
+            if (RunA.ToolVersion != RunB.ToolVersion)
+                notes.Add($"These runs were made with different versions of Lapassay ({RunA.ToolVersion} and {RunB.ToolVersion}). " +
+                          "A version can change how a test is measured or scored, so a difference may not come from the laptop.");
+            if ((RunA.Scores.Gpu > 0) != (RunB.Scores.Gpu > 0) || (RunA.Scores.Cpu > 0) != (RunB.Scores.Cpu > 0))
+                notes.Add("These runs do not contain the same tests (processor, graphics), so the overall scores cannot be compared.");
+            return notes;
+        }
+    }
+}
 
 public static class Compare
 {

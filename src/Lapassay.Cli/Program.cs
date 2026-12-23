@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.Versioning;
-using System.Text.Json;
 using Lapassay.Core;
 using Lapassay.Core.Models;
 using Lapassay.Core.Reporting;
@@ -240,6 +239,12 @@ static void PrintCompareConsole(RunComparison cmp)
     if (cmp.RunA.Scores.Gpu > 0 || cmp.RunB.Scores.Gpu > 0)
         Console.WriteLine($"  {"GPU",-30} {cmp.RunA.Scores.Gpu,10} {cmp.RunB.Scores.Gpu,10} {"",9} {Sign(cmp.GpuScoreDelta),9}");
 
+    foreach (var note in cmp.Notes)
+    {
+        Console.WriteLine();
+        Console.WriteLine($"  Note: {note}");
+    }
+
     static string Sign(int n) => n > 0 ? $"+{n}" : n.ToString();
 }
 
@@ -271,20 +276,14 @@ int RenderReport(string[] cmdArgs)
         return 1;
     }
 
-    outPath ??= Path.ChangeExtension(input, ".html");
-    var json = File.ReadAllText(input);
-    using var doc = JsonDocument.Parse(json);
-    var root = doc.RootElement;
-
-    if (root.TryGetProperty("verdict", out _))
+    try
     {
-        var sustained = JsonReport.DeserializeSustained(json);
-        HtmlReport.WriteToFile(sustained, outPath, anonymize);
+        outPath = SavedRunReport.Write(input, outPath, anonymize);
     }
-    else
+    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
     {
-        var single = JsonReport.Deserialize(json);
-        HtmlReport.WriteToFile(single, outPath, anonymize);
+        Console.Error.WriteLine($"Could not write the report: {ex.Message}");
+        return 1;
     }
 
     Console.WriteLine($"Wrote {outPath}{(anonymize ? "  (anonymized)" : "")}");
@@ -391,6 +390,11 @@ static void PrintSustainedSummary(SustainedRun run)
 {
     var v = run.Verdict;
     Console.WriteLine();
+    if (!SustainedVerdict.HasEnoughData(v))
+    {
+        Console.WriteLine($"  {SustainedVerdict.Headline(v)}. {SustainedVerdict.TooShortDetail}");
+        return;
+    }
     Console.WriteLine("╔══════════════════════════════════════════════════════╗");
     Console.WriteLine(v.Throttled
         ? "║  ⚠ THROTTLE DETECTED                                 ║"

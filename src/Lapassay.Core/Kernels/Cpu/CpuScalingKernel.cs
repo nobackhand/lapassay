@@ -32,6 +32,8 @@ public sealed class CpuScalingKernel
 
     public CpuScalingKernel(int n, int physicalCores)
     {
+        // Windows reports no core count on some virtual machines; one thread always works.
+        physicalCores = Math.Max(1, physicalCores);
         _n = n;
         _a = new float[n * n];
         _bt = new float[n * n];
