@@ -231,10 +231,10 @@ public partial class MainWindow : Window
             s.LastHtmlPath = Path.GetFullPath(htmlPath);
             s.HasVerdict = true;
             s.VerdictThrottled = run.Verdict.Throttled;
-            s.VerdictHeadline = run.Verdict.Throttled
-                ? "⚠ Throttle detected"
-                : "✓ No significant throttling";
-            s.VerdictDetail =
+            var enoughData = SustainedVerdict.HasEnoughData(run.Verdict);
+            var mark = !enoughData ? "" : run.Verdict.Throttled ? "⚠ " : "✓ ";
+            s.VerdictHeadline = mark + SustainedVerdict.Headline(run.Verdict);
+            s.VerdictDetail = !enoughData ? SustainedVerdict.TooShortDetail :
                 $"CPU first→last: {run.Verdict.FirstWindowCpuGflops:F1} → {run.Verdict.LastWindowCpuGflops:F1} GFLOPS ({run.Verdict.CpuDropPct:F1}% drop)   |   " +
                 $"GPU: {run.Verdict.FirstWindowGpuGflops:F1} → {run.Verdict.LastWindowGpuGflops:F1} GFLOPS ({run.Verdict.GpuDropPct:F1}% drop)   |   " +
                 $"{run.IterationCount} iterations in {run.DurationSec:F0}s";

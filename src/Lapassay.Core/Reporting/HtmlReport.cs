@@ -3,6 +3,7 @@ using System.Text;
 using System.Web;
 using Lapassay.Core;
 using Lapassay.Core.Models;
+using Lapassay.Core.Sustained;
 
 namespace Lapassay.Core.Reporting;
 
@@ -352,7 +353,7 @@ footer a { color: var(--muted); }
     static string HeroSustained(SustainedRun run)
     {
         var v = run.Verdict;
-        var headline = v.Throttled ? "Throttle detected" : "No significant throttling";
+        var headline = SustainedVerdict.Headline(v);
         var sb = new StringBuilder();
         sb.AppendLine($"<div class=\"hero sustained\">");
         sb.AppendLine("  <h1>Sustained throttle test</h1>");
@@ -360,6 +361,13 @@ footer a { color: var(--muted); }
         sb.AppendLine("  <div class=\"verdict-detail\">");
         var inv = CultureInfo.InvariantCulture;
         sb.AppendLine(inv, $"    Duration {run.DurationSec:F0} s &middot; {run.IterationCount} iterations<br>");
+        if (!SustainedVerdict.HasEnoughData(v))
+        {
+            sb.AppendLine($"    {Esc(SustainedVerdict.TooShortDetail)}");
+            sb.AppendLine("  </div>");
+            sb.AppendLine("</div>");
+            return sb.ToString();
+        }
         sb.AppendLine(inv, $"    CPU: first {v.FirstWindowCpuGflops:F1} → last {v.LastWindowCpuGflops:F1} GFLOPS &nbsp;({v.CpuDropPct:+0.0;-0.0}% drop)<br>");
         sb.AppendLine(inv, $"    GPU: first {v.FirstWindowGpuGflops:F1} → last {v.LastWindowGpuGflops:F1} GFLOPS &nbsp;({v.GpuDropPct:+0.0;-0.0}% drop)");
         sb.AppendLine("  </div>");

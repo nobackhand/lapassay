@@ -106,7 +106,9 @@ public static class SustainedRunner
         log($"Done. {iter} iterations in {sw.Elapsed.TotalSeconds:F1}s.");
 
         var verdict = ComputeVerdict(samples, totalDurationSec: sw.Elapsed.TotalSeconds);
-        if (verdict.Throttled)
+        if (!SustainedVerdict.HasEnoughData(verdict))
+            log($"{SustainedVerdict.Headline(verdict)}. {SustainedVerdict.TooShortDetail}");
+        else if (verdict.Throttled)
             log($"⚠ THROTTLE DETECTED: CPU dropped {verdict.CpuDropPct:F1}%, GPU dropped {verdict.GpuDropPct:F1}%");
         else
             log($"✓ No significant throttling (CPU drop {verdict.CpuDropPct:F1}%, GPU drop {verdict.GpuDropPct:F1}%)");

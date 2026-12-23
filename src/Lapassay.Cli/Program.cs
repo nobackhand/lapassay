@@ -384,6 +384,11 @@ static void PrintSustainedSummary(SustainedRun run)
 {
     var v = run.Verdict;
     Console.WriteLine();
+    if (!SustainedVerdict.HasEnoughData(v))
+    {
+        Console.WriteLine($"  {SustainedVerdict.Headline(v)}. {SustainedVerdict.TooShortDetail}");
+        return;
+    }
     Console.WriteLine("╔══════════════════════════════════════════════════════╗");
     Console.WriteLine(v.Throttled
         ? "║  ⚠ THROTTLE DETECTED                                 ║"

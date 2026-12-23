@@ -63,4 +63,21 @@ public class SustainedVerdictTests
         Assert.False(v.Throttled);
         Assert.Equal(0, v.CpuDropPct);
     }
+
+    [Fact]
+    public void ARunStoppedAfterTwentySecondsIsNotReportedAsFreeOfThrottling()
+    {
+        var samples = Timeline(20, _ => 100.0);
+        var run = new SustainedRun(
+            "1.0", "lapassay", "0.7.0", "2026-01-01T00:00:00Z-host-sustained-deadbeef",
+            new EnvironmentInfo(new CpuInfo("CPU", 8, 16, 2400, 0, 24), new List<GpuInfo>(),
+                new RamInfo(16, 5600, 2), new OsInfo("26200", "B", "Balanced", false), DateTimeOffset.UnixEpoch),
+            20, samples.Count, SustainedRunner.ComputeVerdict(samples, totalDurationSec: 20), samples);
+
+        var html = Lapassay.Core.Reporting.HtmlReport.Generate(run);
+
+        Assert.DoesNotContain("No significant throttling", html);
+        Assert.Contains("Stopped too early to tell", html);
+        Assert.DoesNotContain("0.0% drop", html);
+    }
 }
