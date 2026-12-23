@@ -13,7 +13,7 @@
     <!-- Faint instrument-panel dot lattice behind everything. -->
     <vm:BackgroundGrid Spacing="22"/>
 
-    <Grid RowDefinitions="Auto,Auto,*" Margin="32,28,32,28">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="32,28,32,28">
 
         <!-- ===================== HEADER ===================== -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
@@ -160,8 +160,20 @@
             </StackPanel>
         </Border>
 
+        <!-- Notice: errors and other things the user has to know, whichever tab is open. -->
+        <Border Grid.Row="2" Classes="hero" Margin="0,12,0,0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BadBrush}" BorderThickness="1"
+                Padding="14,10"
+                IsVisible="{Binding HasNotice}">
+            <TextBlock Text="{Binding Notice}"
+                       FontFamily="{DynamicResource MonoFont}" FontSize="12"
+                       Foreground="{DynamicResource TextBrush}"
+                       TextWrapping="Wrap"/>
+        </Border>
+
         <!-- ===================== TABS ===================== -->
-        <TabControl Grid.Row="2" Margin="0,22,0,0">
+        <TabControl Grid.Row="3" Margin="0,22,0,0">
 
             <!-- ============================================================ -->
             <!-- SINGLE RUN                                                    -->

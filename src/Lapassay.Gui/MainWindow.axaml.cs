@@ -58,11 +58,13 @@ public partial class MainWindow : Window
         if (Vm.IsRunning) return;
         if (!Vm.RunCpu && !Vm.RunGpu)
         {
-            Vm.AppendLog("Nothing to do — enable at least one of CPU or GPU.");
+            Vm.ShowNotice("Nothing to do — enable at least one of CPU or GPU.");
             return;
         }
 
         Vm.IsRunning = true;
+        Vm.Notice = "";
+        Vm.HasReport = false;
         Vm.LogContent = "";
         Vm.Results.Clear();
         Vm.LiveSamples.Clear();
@@ -85,25 +87,29 @@ public partial class MainWindow : Window
             var run = await Task.Run(() => Runner.Run(options, line =>
                 Dispatcher.UIThread.Post(() => Vm.AppendLog(line))));
 
+            // Show the numbers first: if saving fails (full disk, read-only folder), they are not lost.
+            Vm.ReplaceResults(run.Benchmarks);
+            Vm.SetScores(run.Scores);
+            Vm.SetConfidence(run.Context);
+            if (options.Gpu && run.Scores.Gpu == 0)
+                Vm.ShowNotice("The graphics tests gave no score, so the overall score is for the processor only.");
+
             JsonReport.WriteToFile(run, outPath);
             var htmlPath = Path.ChangeExtension(outPath, ".html");
             HtmlReport.WriteToFile(run, htmlPath);
             Vm.LastOutputPath = Path.GetFullPath(outPath);
             Vm.LastHtmlPath = Path.GetFullPath(htmlPath);
             Vm.HasReport = true;
-            Vm.ReplaceResults(run.Benchmarks);
-            Vm.SetScores(run.Scores);
-            Vm.SetConfidence(run.Context);
             Vm.AppendLog($"\n✔ Wrote {outPath}");
             Vm.AppendLog($"✔ Wrote {htmlPath}");
         }
         catch (OperationCanceledException)
         {
-            Vm.AppendLog("\nRun stopped — no result written.");
+            Vm.ShowNotice("Run stopped. No result was saved.");
         }
         catch (Exception ex)
         {
-            Vm.AppendLog($"\n✖ ERROR: {ex.Message}");
+            Vm.ShowNotice($"The run could not be finished: {ex.Message}");
         }
         finally
         {
@@ -130,7 +136,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.AppendLog($"Could not open folder: {ex.Message}");
+            Vm.ShowNotice($"Could not open folder: {ex.Message}");
         }
     }
 
@@ -143,7 +149,7 @@ public partial class MainWindow : Window
     {
         if (string.IsNullOrEmpty(Vm.LastOutputPath) || !File.Exists(Vm.LastOutputPath))
         {
-            Vm.AppendLog("No run available — click Run first.");
+            Vm.ShowNotice("No run available — click Run first.");
             return;
         }
         try
@@ -156,7 +162,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.AppendLog($"Could not generate anonymized report: {ex.Message}");
+            Vm.ShowNotice($"Could not generate anonymized report: {ex.Message}");
         }
     }
 
@@ -164,7 +170,7 @@ public partial class MainWindow : Window
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
         {
-            Vm.AppendLog("No report available — click Run first.");
+            Vm.ShowNotice("No report available — click Run first.");
             return;
         }
         try
@@ -173,7 +179,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.AppendLog($"Could not open report: {ex.Message}");
+            Vm.ShowNotice($"Could not open report: {ex.Message}");
         }
     }
 
@@ -286,7 +292,7 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                Vm.AppendLog($"Could not generate report: {ex.Message}");
+                Vm.ShowNotice($"Could not generate report: {ex.Message}");
                 return;
             }
         }
@@ -300,7 +306,7 @@ public partial class MainWindow : Window
         var picked = listBox.SelectedItems?.OfType<HistoryRow>().ToList() ?? new List<HistoryRow>();
         if (picked.Count != 2)
         {
-            Vm.AppendLog($"Compare needs exactly 2 selected runs (you have {picked.Count}).");
+            Vm.ShowNotice($"Compare needs exactly 2 selected runs (you have {picked.Count}).");
             return;
         }
         // Order: older first → newer second so the diff arrow reads chronologically.
@@ -318,7 +324,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.AppendLog($"Compare failed: {ex.Message}");
+            Vm.ShowNotice($"Compare failed: {ex.Message}");
         }
     }
 
@@ -476,7 +482,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Vm.AppendLog($"Compare failed: {ex.Message}");
+            Vm.ShowNotice($"Compare failed: {ex.Message}");
         }
     }
 }
