@@ -377,7 +377,8 @@ footer a { color: var(--muted); }
                 $"{env.Cpu.PhysicalCores}c / {env.Cpu.LogicalCores}t laptop CPU",
                 env.Gpu.Select(g => GenericGpu(g.Model)).ToArray(),
                 $"{env.Ram.TotalGb} GB",
-                $"Windows ({env.Os.PowerPlan} plan, {(env.Os.OnBattery ? "battery" : "AC")})",
+                // No power plan here: its name can be typed by the user.
+                $"Windows ({(env.Os.OnBattery ? "battery" : "AC")})",
                 "(redacted)"),
             false => (
                 env.Cpu.Model,

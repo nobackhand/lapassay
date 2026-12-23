@@ -149,13 +149,8 @@ public partial class MainWindow : Window
         try
         {
             // Re-render the JSON to a separate anonymized HTML.
-            var anonPath = Vm.LastOutputPath.Replace(".json", "-anonymized.html");
-            await Task.Run(() =>
-            {
-                var jsonText = File.ReadAllText(Vm.LastOutputPath);
-                var run = JsonReport.Deserialize(jsonText);
-                HtmlReport.WriteToFile(run, anonPath, anonymize: true);
-            });
+            var jsonPath = Vm.LastOutputPath;
+            var anonPath = await Task.Run(() => SavedRunReport.Write(jsonPath, anonymize: true));
             Vm.AppendLog($"✔ Wrote anonymized {anonPath}");
             OpenInDefaultBrowser(anonPath);
         }

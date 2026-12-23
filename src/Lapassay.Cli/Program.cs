@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Runtime.Versioning;
-using System.Text.Json;
 using Lapassay.Core;
 using Lapassay.Core.Models;
 using Lapassay.Core.Reporting;
@@ -271,20 +270,14 @@ int RenderReport(string[] cmdArgs)
         return 1;
     }
 
-    outPath ??= Path.ChangeExtension(input, ".html");
-    var json = File.ReadAllText(input);
-    using var doc = JsonDocument.Parse(json);
-    var root = doc.RootElement;
-
-    if (root.TryGetProperty("verdict", out _))
+    try
     {
-        var sustained = JsonReport.DeserializeSustained(json);
-        HtmlReport.WriteToFile(sustained, outPath, anonymize);
+        outPath = SavedRunReport.Write(input, outPath, anonymize);
     }
-    else
+    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
     {
-        var single = JsonReport.Deserialize(json);
-        HtmlReport.WriteToFile(single, outPath, anonymize);
+        Console.Error.WriteLine($"Could not write the report: {ex.Message}");
+        return 1;
     }
 
     Console.WriteLine($"Wrote {outPath}{(anonymize ? "  (anonymized)" : "")}");
